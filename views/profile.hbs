@@ -1,0 +1,94 @@
+<h1>Профиль</h1>
+<p class="muted">Данные приходят из <code>GET /api/profile</code> — этот адрес открывается только с токеном.</p>
+
+<div id="guest" class="empty" hidden>
+    Вы не вошли. Без токена сервер отвечает <b>401 Unauthorized</b>. <a href="/login?next=/profile">Войти</a>
+</div>
+<div id="apiError" class="result result-error" hidden></div>
+
+<div id="profile" hidden>
+    <dl class="card">
+        <dt>Имя</dt><dd id="pName"></dd>
+        <dt>Email</dt><dd id="pEmail"></dd>
+        <dt>Роль</dt><dd><span id="pRole" class="role"></span> <span id="pRights" class="muted small"></span></dd>
+        <dt>Зарегистрирован</dt><dd id="pCreated"></dd>
+        <dt>Токен действует до</dt><dd id="pExp"></dd>
+    </dl>
+
+    <details class="token-details">
+        <summary>Посмотреть JWT-токен</summary>
+        <p class="muted small">Токен из трёх частей: заголовок.данные.подпись. Данные может прочитать любой, но изменить нельзя — сломается подпись, и сервер вернёт 401.</p>
+        <div class="token-box" id="tokenRaw"></div>
+        <pre class="token-json" id="tokenPayload"></pre>
+    </details>
+
+    <h2>Изменить свои данные</h2>
+    <p class="muted small">Это «свои» действия: их может делать любой вошедший пользователь, в том числе customer (<code>PUT /api/profile</code>).</p>
+    <form id="profileForm" class="form" novalidate>
+        <label>Имя<input name="name" /><small class="field-error" data-for="name"></small></label>
+        <label>Текущий пароль<input name="currentPassword" type="password" autocomplete="current-password" placeholder="нужен для смены пароля" /><small class="field-error" data-for="currentPassword"></small></label>
+        <label>Новый пароль<input name="newPassword" type="password" autocomplete="new-password" placeholder="можно оставить пустым" /><small class="field-error" data-for="newPassword"></small></label>
+        <div class="wide actions">
+            <button type="submit">Сохранить</button>
+            <button type="button" class="secondary" id="logoutBtn">Выйти</button>
+        </div>
+    </form>
+    <div id="result" class="result" hidden></div>
+</div>
+
+<script>
+    const rights = {
+        admin: "— может добавлять, менять и удалять клиентов, управлять пользователями",
+        customer: "— может смотреть данные и менять свой профиль"
+    };
+    const form = document.getElementById("profileForm");
+
+    function fill(u) {
+        document.getElementById("pName").textContent = u.name;
+        document.getElementById("pEmail").textContent = u.email;
+        const role = document.getElementById("pRole");
+        role.textContent = u.role;
+        role.className = "role role-" + u.role;
+        document.getElementById("pRights").textContent = rights[u.role] || "";
+        document.getElementById("pCreated").textContent = new Date(u.createdAt).toLocaleString("ru-RU");
+        form.elements.name.value = u.name;
+    }
+
+    async function load() {
+        if (!auth.getToken()) { document.getElementById("guest").hidden = false; return; }
+        const res = await auth.api("GET", "/api/profile");
+        if (!res.success) {
+            if (res.status === 401) document.getElementById("guest").hidden = false;
+            else auth.showResult(document.getElementById("apiError"), res);
+            return;
+        }
+        fill(res.data);
+        const token = auth.getToken();
+        const payload = auth.payload(token);
+        document.getElementById("pExp").textContent = new Date(payload.exp * 1000).toLocaleString("ru-RU");
+        const parts = token.split(".");
+        document.getElementById("tokenRaw").innerHTML =
+            `<span class="t-head">${parts[0]}</span>.<span class="t-body">${parts[1]}</span>.<span class="t-sign">${parts[2]}</span>`;
+        document.getElementById("tokenPayload").textContent = JSON.stringify(payload, null, 2);
+        document.getElementById("profile").hidden = false;
+    }
+
+    form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const body = { name: form.elements.name.value };
+        if (form.elements.newPassword.value) {
+            body.newPassword = form.elements.newPassword.value;
+            body.currentPassword = form.elements.currentPassword.value;
+        }
+        const res = await auth.api("PUT", "/api/profile", body);
+        auth.showResult(document.getElementById("result"), res, "Сохранено" + (body.newPassword ? ", пароль изменён" : ""));
+        if (res.success) {
+            fill(res.data);
+            form.elements.currentPassword.value = "";
+            form.elements.newPassword.value = "";
+        }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => auth.logout());
+    load();
+</script>

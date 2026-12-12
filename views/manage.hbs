@@ -1,0 +1,214 @@
+<h1>Управление клиентами</h1>
+<p class="muted">Данные меняются через REST API (<code>/api/clients</code>). Смотреть может любой, добавлять, менять и удалять — только <span class="role role-admin">admin</span>.</p>
+
+<div class="toolbar">
+    <span id="whoami" class="whoami"></span>
+    <label class="check-label small"><input type="checkbox" id="noValidate" /> отключить проверку в браузере</label>
+</div>
+
+<!-- Уровень 1 — браузер: required, minlength, pattern, type="email", min/max -->
+<form name="clientForm" class="form">
+    <input type="hidden" name="id" />
+    <label>Имя<input name="name" required minlength="2" maxlength="60" /><small class="field-error" data-for="name"></small></label>
+    <label>Компания<input name="company" maxlength="100" /><small class="field-error" data-for="company"></small></label>
+    <label>Телефон<input name="phone" placeholder="+7 701 111 22 33" pattern="\+7 ?\d{3} ?\d{3} ?\d{2} ?\d{2}" title="+7 701 111 22 33" /><small class="field-error" data-for="phone"></small></label>
+    <label>Email<input name="email" type="email" maxlength="100" /><small class="field-error" data-for="email"></small></label>
+    <label>Статус
+        <select name="status">
+            {{#each statuses}}<option value="{{@key}}">{{this}}</option>{{/each}}
+        </select>
+        <small class="field-error" data-for="status"></small>
+    </label>
+    <label>Бюджет, ₸<input name="budget" type="number" min="0" max="100000000" step="1" /><small class="field-error" data-for="budget"></small></label>
+    <label class="wide">Услуги (через запятую)<input name="tags" placeholder="CRM, WhatsApp-бот" /><small class="field-error" data-for="tags"></small></label>
+    <div class="wide actions">
+        <button type="submit" id="save">Добавить клиента</button>
+        <button type="button" class="secondary" id="clearForm">Очистить</button>
+    </div>
+</form>
+
+<div id="result" class="result" hidden></div>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Клиент</th><th>Компания</th><th>Статус</th><th class="num">Бюджет</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+    </table>
+</div>
+
+<script>
+    const statusNames = { new: "Новый", work: "В работе", won: "Сделка", lost: "Отказ" };
+    const ruleNames = { syntax: "синтаксис", type: "тип", range: "ограничение", business: "бизнес", db: "база данных" };
+    const tbody = document.getElementById("rows");
+    const form = document.forms["clientForm"];
+    const result = document.getElementById("result");
+    const saveButton = document.getElementById("save");
+
+    document.getElementById("noValidate").addEventListener("change", e => { form.noValidate = e.target.checked; });
+
+    // лаба 9: запрос к API с токеном текущего пользователя (из /auth.js)
+    const api = (method, url, body) => auth.api(method, url, body);
+
+    // кто сейчас вошёл
+    (function () {
+        const u = auth.user();
+        const who = document.getElementById("whoami");
+        if (!u) who.innerHTML = 'Вы не вошли: смотреть можно, менять нельзя (401). <a href="/login?next=/manage">Войти</a>';
+        else if (u.role !== "admin") who.innerHTML = `Вы вошли как <b>${auth.escapeHtml(u.name)}</b> <span class="role role-${u.role}">${u.role}</span> — изменения вернут 403. <a href="/login?next=/manage">Войти как admin</a>`;
+        else who.innerHTML = `Вы вошли как <b>${auth.escapeHtml(u.name)}</b> <span class="role role-admin">admin</span> — можно всё.`;
+    })();
+
+    // показать результат: зелёный — успех, красный — ошибка с кодом, полями и номером запроса
+    function show(res, okText) {
+        clearFieldErrors();
+        result.hidden = false;
+        if (res.success) {
+            result.className = "result result-ok";
+            result.textContent = okText;
+            return;
+        }
+        const e = res.error;
+        result.className = "result result-error";
+        let html = `<b>${res.status} · ${e.code}</b> — ${escapeHtml(e.message)}`;
+        if (Array.isArray(e.details) && e.details.length) {
+            html += "<ul>" + e.details.map(d => `<li><span class="rule rule-${d.rule}">${ruleNames[d.rule] || d.rule}</span> ${escapeHtml(d.message)}</li>`).join("") + "</ul>";
+            e.details.forEach(d => setFieldError(d.field, d.message));
+        } else if (e.details && e.details.field) {
+            setFieldError(e.details.field, e.message);
+        }
+        html += `<div class="muted small">Номер запроса: <code>${e.requestId}</code></div>`;
+        result.innerHTML = html;
+    }
+
+    function setFieldError(field, message) {
+        const small = document.querySelector(`.field-error[data-for="${field}"]`);
+        if (!small) return;
+        small.textContent = message;
+        if (form.elements[field]) form.elements[field].classList.add("invalid");
+    }
+    function clearFieldErrors() {
+        document.querySelectorAll(".field-error").forEach(s => s.textContent = "");
+        document.querySelectorAll(".invalid").forEach(i => i.classList.remove("invalid"));
+    }
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // GET /api/clients
+    async function getClients() {
+        const res = await api("GET", "/api/clients");
+        if (!res.success) return show(res);
+        tbody.innerHTML = "";
+        res.data.forEach(c => tbody.append(row(c)));
+    }
+
+    // GET /api/clients/:id
+    async function getClient(id) {
+        const res = await api("GET", "/api/clients/" + id);
+        if (!res.success) return show(res);
+        const c = res.data;
+        for (const key of ["id", "name", "company", "phone", "email", "status", "budget"]) form.elements[key].value = c[key];
+        form.elements["tags"].value = c.tags.join(", ");
+        saveButton.textContent = "Сохранить изменения";
+        clearFieldErrors();
+        result.hidden = true;
+        form.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function formData() {
+        return {
+            id: form.elements["id"].value,
+            name: form.elements["name"].value,
+            company: form.elements["company"].value,
+            phone: form.elements["phone"].value,
+            email: form.elements["email"].value,
+            status: form.elements["status"].value,
+            budget: form.elements["budget"].value,
+            tags: form.elements["tags"].value.split(",").map(t => t.trim()).filter(Boolean)
+        };
+    }
+
+    // POST /api/clients
+    async function createClient(data) {
+        const res = await api("POST", "/api/clients", data);
+        if (res.success) {
+            tbody.prepend(row(res.data));
+            reset();
+        }
+        show(res, "Клиент добавлен: " + (res.data ? res.data.name : ""));
+    }
+
+    // PUT /api/clients
+    async function editClient(data) {
+        const res = await api("PUT", "/api/clients/" + data.id, data);
+        if (res.success) {
+            document.querySelector(`tr[data-rowid="${res.data.id}"]`).replaceWith(row(res.data));
+            reset();
+        }
+        show(res, "Изменения сохранены: " + (res.data ? res.data.name : ""));
+    }
+
+    // DELETE /api/clients/:id
+    async function deleteClient(id) {
+        const res = await api("DELETE", "/api/clients/" + id);
+        if (res.success) document.querySelector(`tr[data-rowid="${res.data.id}"]`).remove();
+        show(res, "Клиент удалён: " + (res.data ? res.data.name : ""));
+    }
+
+    function reset() {
+        form.reset();
+        form.elements["id"].value = "";
+        saveButton.textContent = "Добавить клиента";
+        clearFieldErrors();
+    }
+
+    function cell(content) {
+        const td = document.createElement("td");
+        td.append(content);
+        return td;
+    }
+
+    function row(c) {
+        const tr = document.createElement("tr");
+        tr.dataset.rowid = c.id;
+        const link = document.createElement("a");
+        link.href = "/clients/" + c.id;
+        link.textContent = c.name;
+        tr.append(cell(link));
+        tr.append(cell(c.company));
+        const badge = document.createElement("span");
+        badge.className = "badge badge-" + c.status;
+        badge.textContent = statusNames[c.status];
+        tr.append(cell(badge));
+        const budget = cell(Number(c.budget).toLocaleString("ru-RU") + " ₸");
+        budget.className = "num";
+        tr.append(budget);
+
+        const actions = document.createElement("td");
+        actions.className = "row-actions";
+        const edit = document.createElement("button");
+        edit.className = "secondary";
+        edit.textContent = "Изменить";
+        edit.addEventListener("click", () => getClient(c.id));
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Удалить";
+        del.addEventListener("click", () => { if (confirm("Удалить клиента " + c.name + "?")) deleteClient(c.id); });
+        actions.append(edit, del);
+        tr.append(actions);
+        return tr;
+    }
+
+    document.getElementById("clearForm").addEventListener("click", () => { reset(); result.hidden = true; });
+
+    form.addEventListener("submit", e => {
+        e.preventDefault();
+        const data = formData();
+        if (data.id === "") createClient(data);
+        else editClient(data);
+    });
+
+    getClients();
+</script>

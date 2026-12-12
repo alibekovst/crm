@@ -1,0 +1,50 @@
+<p><a href="/clients">← Все клиенты</a></p>
+<h1>{{client.name}}</h1>
+<p>{{statusBadge client.status}}</p>
+
+<dl class="card">
+    <dt>Компания</dt><dd>{{client.company}}</dd>
+    <dt>Телефон</dt><dd>{{client.phone}}</dd>
+    <dt>Email</dt>
+    <dd>
+        {{#if client.email}}
+            <a href="mailto:{{client.email}}">{{client.email}}</a>
+        {{else}}
+            <span class="muted">не указан</span>
+        {{/if}}
+    </dd>
+    <dt>Бюджет</dt><dd>{{formatMoney client.budget}}</dd>
+    <dt>Добавлен</dt><dd>{{formatDate client.createdAt}}</dd>
+    <dt>Услуги</dt>
+    <dd>
+        {{#if client.tags.length}}
+            {{createStringList client.tags}}
+        {{else}}
+            <span class="muted">не выбраны</span>
+        {{/if}}
+    </dd>
+</dl>
+
+<p><a class="button" href="/manage">Изменить в разделе «Управление»</a></p>
+
+<h2>Задачи по клиенту <span class="source">MySQL</span></h2>
+{{#if tasks.length}}
+<ul class="plain-list">
+    {{#each tasks}}
+        <li class="{{#if done}}done{{/if}}">{{title}} <span class="muted">· до {{formatDate due}}</span></li>
+    {{/each}}
+</ul>
+{{else}}
+<p class="muted">Задач нет.</p>
+{{/if}}
+<p><a href="/tasks/create">+ Добавить задачу</a></p>
+
+<h2>Сделки <span class="source">Sequelize</span></h2>
+{{#if deals.length}}
+<ul class="plain-list">
+    {{#each deals}}<li>{{title}} <span class="muted">· {{formatMoney amount}}</span></li>{{/each}}
+</ul>
+{{else}}
+<p class="muted">Сделок нет.</p>
+{{/if}}
+<p><a href="/deals/create">+ Добавить сделку</a></p>

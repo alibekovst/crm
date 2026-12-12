@@ -1,0 +1,38 @@
+<p><a href="/deals">← К списку сделок</a></p>
+<h1>{{title}}</h1>
+
+{{> formError}}
+
+<!-- Уровень 1 — браузер: required, minlength, min/max проверяются ещё до отправки -->
+<form method="POST" action="{{action}}" class="form">
+    <input type="hidden" name="id" value="{{deal.id}}" />
+    <label class="wide">Название сделки<input name="title" value="{{deal.title}}" required minlength="3" maxlength="100" /></label>
+    <label>Клиент
+        <select name="client" required>
+            <option value="">— выберите —</option>
+            {{#each clients}}
+                <option value="{{this}}" {{#if (eq this ../deal.client)}}selected{{/if}}>{{this}}</option>
+            {{/each}}
+        </select>
+    </label>
+    <label>Менеджер
+        <select name="managerId">
+            <option value="">— не назначен —</option>
+            {{#each managers}}
+                <option value="{{id}}" {{#if (eq id ../deal.managerId)}}selected{{/if}}>{{name}}</option>
+            {{/each}}
+        </select>
+    </label>
+    <label>Сумма, ₸<input name="amount" type="number" min="0" max="100000000" step="1" value="{{deal.amount}}" /></label>
+    <fieldset class="wide">
+        <legend>Услуги</legend>
+        {{#each services}}
+            <label class="check-label"><input type="checkbox" name="services" value="{{id}}" {{#if (includes ../checked id)}}checked{{/if}} /> {{name}}</label>
+        {{/each}}
+    </fieldset>
+    <div class="wide actions">
+        <button type="submit">Сохранить</button>
+        <a class="button secondary" href="/deals">Отмена</a>
+        <label class="check-label small"><input type="checkbox" onchange="this.form.noValidate = this.checked" /> отключить проверку в браузере</label>
+    </div>
+</form>

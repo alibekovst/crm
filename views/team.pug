@@ -1,0 +1,39 @@
+extends layout.pug
+
+block title
+    title #{title} | Мини-CRM
+
+block content
+    h1 Команда #[span.source MySQL · Sequelize]
+    p.muted Кто работает с вашими проектами. Профиль — связь один-к-одному, сделки — один-ко-многим.
+
+    .team
+        each member in team
+            .member
+                h3= member.name
+                p.muted= member.role
+                p.level
+                    - let i = 0;
+                    while i < 5
+                        span(class=(i < member.level ? "on" : "off")) ★
+                        - i++;
+                ul.tags
+                    each skill in member.skills
+                        li= skill
+                p.member-meta
+                    | #{member.phone}
+                    br
+                    | Сделок: #{member.dealsCount} на #{member.dealsSum}
+
+    h2 Услуги и цены
+    table
+        tbody
+            each price, service in services
+                tr
+                    td= service
+                    td.num= price
+
+    if hiring
+        p.note Мы ищем разработчиков в команду. Пишите на #[a(href="/contacts") страницу контактов].
+    else
+        p.muted Сейчас вакансий нет.

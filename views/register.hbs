@@ -1,0 +1,49 @@
+<div class="auth-card">
+    <h1>Регистрация</h1>
+    <p class="muted">Форма отправляет <code>POST /api/register</code>. Пароль хэшируется через bcrypt, в базу попадает только хэш.</p>
+
+    <form id="registerForm" class="form" novalidate>
+        <label class="wide">Имя<input name="name" autocomplete="name" /><small class="field-error" data-for="name"></small></label>
+        <label class="wide">Email<input name="email" type="email" autocomplete="email" /><small class="field-error" data-for="email"></small></label>
+        <label class="wide">Пароль (минимум 6 символов)<input name="password" type="password" autocomplete="new-password" /><small class="field-error" data-for="password"></small></label>
+        <label class="wide">Роль
+            <select name="role">
+                <option value="customer">customer</option>
+                <option value="admin">admin</option>
+            </select>
+            <small class="muted">Можно выбрать admin — сервер всё равно создаст customer. Роль admin назначает только администратор.</small>
+            <small class="field-error" data-for="role"></small>
+        </label>
+        <div class="wide actions">
+            <button type="submit">Зарегистрироваться</button>
+            <a href="/login">Уже есть аккаунт? Войти</a>
+        </div>
+    </form>
+
+    <div id="result" class="result" hidden></div>
+</div>
+
+<script>
+    const form = document.getElementById("registerForm");
+    const result = document.getElementById("result");
+
+    form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const res = await auth.api("POST", "/api/register", {
+            name: form.elements.name.value,
+            email: form.elements.email.value,
+            password: form.elements.password.value,
+            role: form.elements.role.value
+        }, { token: null });
+
+        if (!res.success) return auth.showResult(result, res);     // 400 или 409
+
+        const u = res.data.user;
+        const loginUrl = "/login?registered=1&email=" + encodeURIComponent(u.email);
+        let html = `201 Created — пользователь ${auth.escapeHtml(u.name)} создан с ролью <b>${u.role}</b>.`;
+        if (res.data.note) html += `<div class="note-inline">${auth.escapeHtml(res.data.note)}</div>`;
+        html += `<div class="mt-small"><a class="button" href="${loginUrl}">Войти</a></div>`;
+        auth.showResult(result, res, html);
+        form.reset();
+    });
+</script>

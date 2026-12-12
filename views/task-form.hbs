@@ -1,0 +1,26 @@
+<p><a href="/tasks">← К списку задач</a></p>
+<h1>{{title}}</h1>
+
+{{> formError}}
+
+<!-- Уровень 1 — браузер: required, minlength, maxlength, type="date" проверяются ещё до отправки.
+     Галочка внизу отключает эту проверку (novalidate), чтобы показать проверку на сервере. -->
+<form method="POST" action="{{action}}" class="form" id="taskForm">
+    <input type="hidden" name="id" value="{{task.id}}" />
+    <label class="wide">Что сделать<input name="title" value="{{task.title}}" required minlength="3" maxlength="255" /></label>
+    <label>Клиент
+        <select name="client">
+            <option value="">— без клиента —</option>
+            {{#each clients}}
+                <option value="{{this}}" {{#if (eq this ../task.client)}}selected{{/if}}>{{this}}</option>
+            {{/each}}
+        </select>
+    </label>
+    <label>Срок<input name="due" type="date" value="{{task.due}}" /></label>
+    <label class="check-label"><input type="checkbox" name="done" value="1" {{#if task.done}}checked{{/if}} /> Выполнена</label>
+    <div class="wide actions">
+        <button type="submit">Сохранить</button>
+        <a class="button secondary" href="/tasks">Отмена</a>
+        <label class="check-label small"><input type="checkbox" onchange="this.form.noValidate = this.checked" /> отключить проверку в браузере</label>
+    </div>
+</form>

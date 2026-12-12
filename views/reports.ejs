@@ -1,0 +1,39 @@
+<%- include("ejs-partials/header.ejs") %>
+
+<h1>Отчёт по воронке</h1>
+<p class="muted">Всего клиентов: <%= clientsCount %></p>
+
+<% if (clientsCount > 0) { %>
+    <div class="funnel">
+        <% for (let i = 0; i < rows.length; i++) { %>
+            <% const percent = Math.round(rows[i].count / clientsCount * 100); %>
+            <div class="funnel-row">
+                <span class="badge badge-<%= rows[i].key %>"><%= rows[i].label %></span>
+                <div class="bar"><div class="fill fill-<%= rows[i].key %>" style="width: <%= percent %>%"></div></div>
+                <span class="num"><%= rows[i].count %> (<%= percent %>%)</span>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Статус</th><th class="num">Клиентов</th><th class="num">Сумма бюджетов</th></tr></thead>
+            <tbody>
+                <% for (let i = 0; i < rows.length; i++) { %>
+                    <tr>
+                        <td><a href="/clients?status=<%= rows[i].key %>"><%= rows[i].label %></a></td>
+                        <td class="num"><%= rows[i].count %></td>
+                        <td class="num"><%= rows[i].sum.toLocaleString("ru-RU") %> ₸</td>
+                    </tr>
+                <% } %>
+            </tbody>
+            <tfoot>
+                <tr><th>Итого</th><th class="num"><%= clientsCount %></th><th class="num"><%= total.toLocaleString("ru-RU") %> ₸</th></tr>
+            </tfoot>
+        </table>
+    </div>
+<% } else { %>
+    <p class="empty">Данных для отчёта нет. <a href="/manage">Добавьте клиентов</a>.</p>
+<% } %>
+
+<%- include("ejs-partials/footer.ejs") %>

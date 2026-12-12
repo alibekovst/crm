@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= title %> | Мини-CRM</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/auth.js"></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="logo" href="/">Мини-CRM</a>
+    <nav>
+        <% const menu = [["/", "Главная", "home"], ["/clients", "Клиенты", "clients"], ["/manage", "Управление", "manage"], ["/deals", "Сделки", "deals"], ["/tasks", "Задачи", "tasks"], ["/log", "Журнал", "log"], ["/reports", "Отчёт", "reports"], ["/team", "Команда", "team"], ["/lab7", "Лаба 7", "lab7"], ["/lab8", "Лаба 8", "lab8"], ["/lab9", "Лаба 9", "lab9"]]; %>
+        <% for (let i = 0; i < menu.length; i++) { %>
+            <a href="<%= menu[i][0] %>" <% if (menu[i][2] === page) { %>class="active"<% } %>><%= menu[i][1] %></a>
+        <% } %>
+    </nav>
+    <div class="auth-area" id="authArea"></div>
+</header>
+<main>

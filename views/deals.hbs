@@ -1,0 +1,44 @@
+<h1>Сделки <span class="source">MySQL · Sequelize</span></h1>
+<p class="muted">Сумма сделок в списке: {{formatMoney total}}.</p>
+
+<div class="filters">
+    <a href="/deals" {{#if allActive}}class="active"{{/if}}>Все менеджеры</a>
+    {{#each managers}}
+        <a href="/deals?manager={{id}}" {{#if active}}class="active"{{/if}}>{{name}}</a>
+    {{/each}}
+</div>
+
+{{#if deals.length}}
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Сделка</th><th>Клиент</th><th>Менеджер</th><th>Услуги</th><th class="num">Сумма</th><th></th></tr></thead>
+        <tbody>
+            {{#each deals}}
+            <tr>
+                <td>{{title}}</td>
+                <td>{{client}}</td>
+                <td>{{#if manager}}{{manager.name}}{{else}}<span class="muted">не назначен</span>{{/if}}</td>
+                <td>
+                    {{#each services}}
+                        <span class="chip">{{name}}{{#if (eq dealService.quantity 1)}}{{else}} ×{{dealService.quantity}}{{/if}}
+                            <form method="POST" action="/deals/{{../id}}/remove-service/{{id}}"><button type="submit" title="Убрать услугу">×</button></form>
+                        </span>
+                    {{else}}
+                        <span class="muted">—</span>
+                    {{/each}}
+                </td>
+                <td class="num">{{formatMoney amount}}</td>
+                <td class="row-actions">
+                    <a class="button secondary" href="/deals/edit/{{id}}">Изменить</a>
+                    <form method="POST" action="/deals/delete/{{id}}" onsubmit="return confirm('Удалить сделку?')"><button class="danger" type="submit">Удалить</button></form>
+                </td>
+            </tr>
+            {{/each}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<p class="empty">Сделок нет.</p>
+{{/if}}
+
+<p><a class="button" href="/deals/create">Добавить сделку</a></p>

@@ -1,0 +1,123 @@
+<h1>Лабораторная №9. Аутентификация и авторизация</h1>
+<p class="muted">Роли: <span class="role role-admin">admin</span> и <span class="role role-customer">customer</span>. Пароли хэшируются bcrypt, вход выдаёт JWT, права проверяют два middleware.</p>
+
+<h2>Где что в коде</h2>
+<div class="table-wrap">
+<table class="map">
+    <thead><tr><th>Требование</th><th>Где в коде</th><th>Как показать</th></tr></thead>
+    <tbody>
+        <tr><td>1. Регистрация<br><code>POST /api/register</code></td><td><code>routes/auth.js</code>: проверка полей (<code>validators/user.js</code>) → email занят? → <code>bcrypt.hash</code> → <code>User.create</code>; модель <code>models/User.js</code></td><td><a href="/register">Регистрация</a>; выбрать роль admin — всё равно создастся customer</td></tr>
+        <tr><td>2. Вход<br><code>POST /api/login</code></td><td><code>routes/auth.js</code>: поиск по email → <code>bcrypt.compare</code> → <code>jwt.sign</code>; ошибка → 401</td><td><a href="/login">Вход</a>; в <a href="/profile">Профиле</a> — сам токен и что в нём</td></tr>
+        <tr><td>3. Authentication middleware</td><td><code>middleware/authenticate.js</code>: заголовок Authorization → есть токен? → <code>jwt.verify</code> → <code>req.user</code>; иначе 401</td><td>Открыть <a href="/profile">Профиль</a> после «Выйти» — 401</td></tr>
+        <tr><td>4. Authorization middleware</td><td><code>middleware/authorize.js</code>: <code>authorize("admin")</code> сравнивает роль из <code>req.user</code>; иначе 403</td><td>Войти как customer → на <a href="/manage">Управлении</a> добавить клиента — 403</td></tr>
+        <tr><td>5. Маршруты</td><td><code>routes/api.js</code> — ресурс «клиенты»: GET всем, POST / PUT / DELETE <code>authenticate, authorize("admin")</code></td><td>таблица ниже</td></tr>
+        <tr><td>Роль admin — только надёжно</td><td><code>db/seedUsers.js</code> создаёт первого admin при запуске; дальше роль меняет только admin через <code>PATCH /api/users/:id/role</code></td><td>Войти как admin → <a href="/users">Пользователи</a> → поменять роль</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h2>Маршруты</h2>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Метод</th><th>Адрес</th><th>Кому доступно</th></tr></thead>
+    <tbody>
+        <tr><td><b>POST</b></td><td><code>/api/register</code></td><td>всем</td></tr>
+        <tr><td><b>POST</b></td><td><code>/api/login</code></td><td>всем</td></tr>
+        <tr><td><b>GET</b></td><td><code>/api/clients</code></td><td>всем</td></tr>
+        <tr><td><b>GET</b></td><td><code>/api/profile</code></td><td>вошедшим (любая роль)</td></tr>
+        <tr><td><b>POST</b></td><td><code>/api/clients</code></td><td><span class="role role-admin">admin</span></td></tr>
+        <tr><td><b>PUT</b></td><td><code>/api/clients/:id</code></td><td><span class="role role-admin">admin</span></td></tr>
+        <tr><td><b>DELETE</b></td><td><code>/api/clients/:id</code></td><td><span class="role role-admin">admin</span></td></tr>
+        <tr class="muted-row"><td>PUT</td><td><code>/api/profile</code></td><td>вошедшим — свои имя и пароль</td></tr>
+        <tr class="muted-row"><td>GET · PATCH · DELETE</td><td><code>/api/users</code>, <code>/api/users/:id/role</code>, <code>/api/users/:id</code></td><td><span class="role role-admin">admin</span> — управление пользователями</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h2>Тестирование: 10 сценариев из задания</h2>
+<p class="muted">Кнопка по очереди отправляет все 10 запросов прямо из браузера и сравнивает ответ с ожидаемым. Созданные клиент и пользователь в конце удаляются.
+    То же самое для Postman: <a href="/MiniCRM-Lab9.postman_collection.json" download>скачать коллекцию</a> → в Postman <b>Import</b> → <b>Run collection</b>.</p>
+<p><button id="runTests">Запустить 10 тестов</button> <span id="summary" class="summary"></span></p>
+
+<div class="table-wrap">
+<table class="tests">
+    <thead><tr><th>№</th><th>Сценарий</th><th>Запрос</th><th>Ожидается</th><th>Получено</th><th>Ответ сервера</th></tr></thead>
+    <tbody id="testRows">
+        <tr><td colspan="6" class="muted">Нажмите «Запустить 10 тестов».</td></tr>
+    </tbody>
+</table>
+</div>
+
+<script>
+    const ADMIN = { email: "{{admin.email}}", password: "{{admin.password}}" };
+
+    // все тесты идут без сохранённого в браузере токена: каждый задаёт свой токен явно
+    const call = (method, url, body, token) => auth.api(method, url, body, { token: token || null });
+
+    function short(res) {
+        if (!res.success) return `${res.error.code}: ${res.error.message}`;
+        const d = res.data || {};
+        if (d.token) return `token: ${d.token.slice(0, 28)}…`;
+        if (d.user) return `user: ${d.user.email}, role: ${d.user.role}`;
+        if (d.email) return `${d.name}, ${d.email}, role: ${d.role}`;
+        if (d.name) return `клиент: ${d.name}`;
+        return "ok";
+    }
+
+    document.getElementById("runTests").addEventListener("click", async () => {
+        const tbody = document.getElementById("testRows");
+        tbody.innerHTML = "";
+        const ctx = { email: `test${Date.now()}@mail.kz`, password: "secret123" };
+
+        const tests = [
+            ["Регистрация нового пользователя", "POST /api/register", [201],
+                () => call("POST", "/api/register", { name: "Тестовый", email: ctx.email, password: ctx.password, role: "customer" })],
+            ["Регистрация с неверным email", "POST /api/register", [400],
+                () => call("POST", "/api/register", { name: "Тестовый", email: "неверный-email", password: ctx.password })],
+            ["Верный логин и пароль", "POST /api/login", [200],
+                async () => { const r = await call("POST", "/api/login", { email: ctx.email, password: ctx.password }); if (r.success) ctx.customer = r.data.token; return r; }],
+            ["Неверный пароль", "POST /api/login", [401],
+                () => call("POST", "/api/login", { email: ctx.email, password: "wrong-password" })],
+            ["Профиль без токена", "GET /api/profile", [401],
+                () => call("GET", "/api/profile")],
+            ["Профиль с токеном customer", "GET /api/profile", [200],
+                () => call("GET", "/api/profile", undefined, ctx.customer)],
+            ["Customer добавляет клиента", "POST /api/clients", [403],
+                () => call("POST", "/api/clients", { name: "Клиент от customer" }, ctx.customer)],
+            ["Admin добавляет клиента", "POST /api/clients", [201],
+                async () => {
+                    const login = await call("POST", "/api/login", ADMIN);
+                    ctx.admin = login.success ? login.data.token : null;
+                    const r = await call("POST", "/api/clients", { name: "Клиент теста лабы 9", budget: 100000 }, ctx.admin);
+                    if (r.success) ctx.clientId = r.data.id;
+                    return r;
+                }],
+            ["Admin удаляет клиента", "DELETE /api/clients/:id", [200, 204],
+                () => call("DELETE", "/api/clients/" + ctx.clientId, undefined, ctx.admin)],
+            ["Запрос с поддельным JWT", "GET /api/profile", [401],
+                () => call("GET", "/api/profile", undefined, "eyJhbGciOiJIUzI1NiJ9.eyJpZCI6IjEiLCJyb2xlIjoiYWRtaW4ifQ.fake-signature")]
+        ];
+
+        let passed = 0;
+        for (let i = 0; i < tests.length; i++) {
+            const [name, request, expected, run] = tests[i];
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${i + 1}</td><td>${name}</td><td class="nowrap"><code>${request}</code></td><td>${expected.join(" / ")}</td><td>…</td><td></td>`;
+            tbody.append(tr);
+            const res = await run();
+            const ok = expected.includes(res.status);
+            if (ok) passed++;
+            tr.className = ok ? "pass" : "fail";
+            tr.children[4].innerHTML = `<b>${res.status}</b> ${ok ? "✓" : "✗"}`;
+            tr.children[5].textContent = short(res);
+        }
+
+        // уборка: удаляем тестового пользователя
+        const me = await call("GET", "/api/profile", undefined, ctx.customer);
+        if (me.success && ctx.admin) await call("DELETE", "/api/users/" + me.data.id, undefined, ctx.admin);
+
+        const summary = document.getElementById("summary");
+        summary.textContent = `Пройдено ${passed} из ${tests.length}`;
+        summary.className = "summary " + (passed === tests.length ? "summary-ok" : "summary-bad");
+    });
+</script>

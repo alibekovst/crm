@@ -1,0 +1,58 @@
+<div class="auth-card">
+    <h1>Вход</h1>
+    <p class="muted">Форма отправляет <code>POST /api/login</code>. Сервер проверяет пароль через bcrypt и выдаёт JWT-токен.</p>
+
+    <div id="notice" class="alert" hidden></div>
+
+    <form id="loginForm" class="form" novalidate>
+        <label class="wide">Email<input name="email" type="email" autocomplete="username" /><small class="field-error" data-for="email"></small></label>
+        <label class="wide">Пароль<input name="password" type="password" autocomplete="current-password" /><small class="field-error" data-for="password"></small></label>
+        <div class="wide actions">
+            <button type="submit">Войти</button>
+            <a href="/register">Нет аккаунта? Регистрация</a>
+        </div>
+    </form>
+
+    <div id="result" class="result" hidden></div>
+
+    <div class="demo-box">
+        <b>Демо-аккаунты для защиты</b>
+        <button type="button" class="secondary" data-email="{{admin.email}}" data-password="{{admin.password}}">admin · {{admin.email}} / {{admin.password}}</button>
+        <button type="button" class="secondary" data-email="{{customer.email}}" data-password="{{customer.password}}">customer · {{customer.email}} / {{customer.password}}</button>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById("loginForm");
+    const result = document.getElementById("result");
+    const params = new URLSearchParams(location.search);
+
+    if (params.get("email")) form.elements.email.value = params.get("email");
+    if (params.get("registered")) {
+        const notice = document.getElementById("notice");
+        notice.hidden = false;
+        notice.textContent = "Аккаунт создан. Теперь войдите с этим email и паролем.";
+    }
+
+    // кнопки демо-аккаунтов просто заполняют форму
+    document.querySelectorAll("[data-email]").forEach(b => b.addEventListener("click", () => {
+        form.elements.email.value = b.dataset.email;
+        form.elements.password.value = b.dataset.password;
+    }));
+
+    form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const res = await auth.api("POST", "/api/login", {
+            email: form.elements.email.value,
+            password: form.elements.password.value
+        }, { token: null });
+
+        if (res.success) {
+            auth.save(res.data.token);                         // токен сохраняем в браузере
+            auth.showResult(result, res, `Вход выполнен: ${auth.escapeHtml(res.data.user.name)} (${res.data.user.role})`);
+            setTimeout(() => location.href = params.get("next") || "/profile", 600);
+        } else {
+            auth.showResult(result, res);                      // 400 или 401
+        }
+    });
+</script>

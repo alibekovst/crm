@@ -1,0 +1,25 @@
+<h1>Клиенты</h1>
+
+<div class="filters">
+    <a href="/clients" {{#if allActive}}class="active"{{/if}}>Все</a>
+    {{#each filters}}
+        <a href="/clients?status={{key}}" {{#if active}}class="active"{{/if}}>{{label}}</a>
+    {{/each}}
+</div>
+
+{{#if clients.length}}
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Клиент</th><th>Компания</th><th>Статус</th><th class="num">Бюджет</th><th>Добавлен</th></tr></thead>
+        <tbody>
+            {{#each clients}}
+                {{> clientRow}}
+            {{/each}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<p class="empty">С таким статусом клиентов нет.</p>
+{{/if}}
+
+<p><a class="button" href="/manage">Добавить клиента</a></p>

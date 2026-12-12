@@ -1,0 +1,38 @@
+<h1>Задачи <span class="source">MySQL · mysql2</span></h1>
+<p class="muted">Всего задач: {{total}}, открытых: {{open}}.</p>
+
+<div class="filters">
+    <a href="/tasks" {{#if filter.all}}class="active"{{/if}}>Все</a>
+    <a href="/tasks?done=0" {{#if filter.open}}class="active"{{/if}}>Открытые</a>
+    <a href="/tasks?done=1" {{#if filter.done}}class="active"{{/if}}>Выполненные</a>
+</div>
+
+{{#if tasks.length}}
+<div class="table-wrap">
+    <table>
+        <thead><tr><th></th><th>Задача</th><th>Клиент</th><th>Срок</th><th></th></tr></thead>
+        <tbody>
+            {{#each tasks}}
+            <tr class="{{#if done}}done{{/if}}">
+                <td>
+                    <form method="POST" action="/tasks/toggle/{{id}}">
+                        <button class="check" type="submit" title="{{#if done}}Вернуть в работу{{else}}Отметить выполненной{{/if}}">{{#if done}}✓{{/if}}</button>
+                    </form>
+                </td>
+                <td>{{title}}</td>
+                <td>{{#if client}}{{client}}{{else}}<span class="muted">—</span>{{/if}}</td>
+                <td class="nowrap">{{formatDate due}}</td>
+                <td class="row-actions">
+                    <a class="button secondary" href="/tasks/edit/{{id}}">Изменить</a>
+                    <form method="POST" action="/tasks/delete/{{id}}" onsubmit="return confirm('Удалить задачу?')"><button class="danger" type="submit">Удалить</button></form>
+                </td>
+            </tr>
+            {{/each}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<p class="empty">Задач нет.</p>
+{{/if}}
+
+<p><a class="button" href="/tasks/create">Добавить задачу</a></p>

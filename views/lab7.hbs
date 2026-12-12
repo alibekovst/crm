@@ -1,0 +1,52 @@
+<h1>Лабораторная №7. Подключение к базам данных</h1>
+<p class="muted">Где в сервисе каждая тема, что показать и что сказать преподавателю.</p>
+
+<h2>Глава 6. MongoDB</h2>
+<div class="table-wrap">
+<table class="map">
+    <thead><tr><th>Тема</th><th>Где в коде</th><th>Что показать</th></tr></thead>
+    <tbody>
+        <tr><td>Начало работы с MongoDB</td><td><code>db/mongo.js</code>: <code>new MongoClient(url)</code>, <code>connect()</code>, <code>db()</code>, <code>collection()</code>, <code>command({ ping: 1 })</code>, <code>countDocuments()</code></td><td>Консоль при запуске: «подключение успешно установлено», «в коллекции log N документов»</td></tr>
+        <tr><td>Добавление данных</td><td><code>db/seedMongo.js</code>: <code>insertMany()</code> (начальные записи) и <code>insertOne()</code> (функция addLog)</td><td>Добавить клиента на <a href="/manage">Управлении</a> → на <a href="/log">Журнале</a> появилась запись</td></tr>
+        <tr><td>Получение данных</td><td><code>routes/log.js</code>: <code>find(filter).toArray()</code>, <code>findOne()</code></td><td><a href="/log">Журнал</a>: фильтры по типу; на <a href="/">Главной</a> «Последнее действие» (findOne)</td></tr>
+        <tr><td>Удаление документов</td><td><code>routes/log.js</code>: <code>deleteOne</code>, <code>deleteMany</code>, <code>findOneAndDelete</code>, <code>drop</code></td><td>Кнопки «Удалить», «Удалить прочитанные», «Удалить самую старую», «Очистить журнал»</td></tr>
+        <tr><td>Обновление документов</td><td><code>routes/log.js</code>: <code>updateOne</code>, <code>updateMany</code>, <code>findOneAndUpdate</code> + <code>$set</code>, <code>returnDocument: "after"</code></td><td>«Закрепить» (updateOne), «Прочитать все» (updateMany), «Прочитано» (findOneAndUpdate)</td></tr>
+        <tr><td>Express и MongoDB</td><td><code>app.js</code>: <code>app.locals.log</code>; <code>routes/log.js</code>: <code>/log/api</code>, <code>/log/api/:id</code> с <code>new ObjectId(id)</code></td><td>Открыть <a href="/log/api" target="_blank">/log/api</a> — JSON из базы</td></tr>
+        <tr><td>Mongoose</td><td><code>models/Client.js</code>: <code>Schema</code>, <code>mongoose.model("Client")</code>; <code>db/mongo.js</code>: <code>mongoose.connect()</code></td><td>Клиенты хранятся в коллекции <code>clients</code>, после перезапуска сервера не пропадают</td></tr>
+        <tr><td>Определение схемы</td><td><code>models/Client.js</code>: типы, <code>default</code>, <code>required</code>, <code>minlength/maxlength</code>, <code>min/max</code>, <code>enum</code>, <code>match</code>, <code>versionKey: false</code></td><td>На <a href="/manage">Управлении</a> ввести имя из 1 буквы, email «abc» или бюджет −5 → ошибка от схемы</td></tr>
+        <tr><td>CRUD в Mongoose</td><td><code>routes/api.js</code>: <code>create</code>, <code>find</code>, <code>findById</code>, <code>findByIdAndUpdate</code> (<code>returnDocument: "after"</code> — новое название опции <code>new: true</code>), <code>findByIdAndDelete</code></td><td>Добавить, изменить, удалить клиента на <a href="/manage">Управлении</a></td></tr>
+        <tr><td>Express и Mongoose</td><td><code>routes/api.js</code> (REST API) и <code>routes/pages.js</code> (страницы)</td><td><a href="/api/clients" target="_blank">/api/clients</a>, <a href="/clients">Клиенты</a> с фильтром, карточка клиента</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h2>Глава 7. MySQL</h2>
+<div class="table-wrap">
+<table class="map">
+    <thead><tr><th>Тема</th><th>Где в коде</th><th>Что показать</th></tr></thead>
+    <tbody>
+        <tr><td>Подключение к MySQL</td><td><code>db/mysql.js</code>: <code>createConnection()</code>, <code>connect()</code>, <code>end()</code></td><td>Консоль: «подключение успешно установлено» → «подключение закрыто»</td></tr>
+        <tr><td>Выполнение запросов</td><td><code>db/mysql.js</code>, <code>routes/tasks.js</code>: <code>query(sql, [данные])</code> со знаками <code>?</code>; <code>execute()</code> в /toggle</td><td>Объяснить: <code>?</code> защищает от SQL-инъекций</td></tr>
+        <tr><td>Promise API</td><td><code>db/mysql.js</code>: <code>createPool(...).promise()</code>; везде <code>const [rows] = await pool.query(...)</code></td><td>Почему <code>[rows]</code>: результат — массив [данные, метаданные]</td></tr>
+        <tr><td>Основные операции с данными</td><td><code>CREATE DATABASE</code>, <code>CREATE TABLE</code> (db/mysql.js); <code>INSERT ... VALUES ?</code> множества строк (seedTasks); <code>SELECT</code>, <code>WHERE</code>, <code>UPDATE</code>, <code>DELETE</code> (routes/tasks.js)</td><td><a href="/tasks">Задачи</a>: фильтр «Открытые/Выполненные» — это WHERE</td></tr>
+        <tr><td>Пулы подключений</td><td><code>db/mysql.js</code>: <code>createPool({ connectionLimit: 5 })</code>; <code>pool.end()</code> в app.js при Ctrl+C</td><td>Остановить сервер Ctrl+C → «Подключения к базам закрыты»</td></tr>
+        <tr><td>MySQL и Express</td><td><code>routes/tasks.js</code>: список, /create, /edit/:id, /delete/:id, формы <code>task-form.hbs</code></td><td>На <a href="/tasks">Задачах</a> добавить, изменить, отметить выполненной, удалить</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h2>Глава 8. Sequelize</h2>
+<div class="table-wrap">
+<table class="map">
+    <thead><tr><th>Тема</th><th>Где в коде</th><th>Что показать</th></tr></thead>
+    <tbody>
+        <tr><td>Подключение к базе данных</td><td><code>db/sequelize.js</code>: <code>new Sequelize(база, пользователь, пароль, { dialect: "mysql" })</code></td><td>Та же база MySQL, что и у задач</td></tr>
+        <tr><td>Определение моделей</td><td><code>db/sequelize.js</code>: <code>sequelize.define()</code> (Manager, Profile, Deal) и <code>class Service extends Model</code> + <code>init()</code>; <code>timestamps: false</code>; <code>sync()</code> в app.js</td><td>Консоль: «таблицы синхронизированы»</td></tr>
+        <tr><td>Запросы к базе данных</td><td><code>routes/deals.js</code>: <code>create</code>, <code>findAll({ raw: true })</code>, <code>where</code>, <code>findByPk</code>, <code>update</code>, <code>destroy</code></td><td><a href="/deals">Сделки</a>: фильтр по менеджеру — это where</td></tr>
+        <tr><td>Sequelize и Express</td><td><code>routes/deals.js</code> + формы <code>deal-form.hbs</code></td><td>Добавить, изменить, удалить сделку</td></tr>
+        <tr><td>Связь один-ко-многим</td><td><code>Manager.hasMany(Deal)</code>; <code>alibek.createDeal()</code> в seedSequelize; <code>include: Manager</code></td><td>Колонка «Менеджер» в <a href="/deals">Сделках</a>, «Сделок: N» на <a href="/team">Команде</a></td></tr>
+        <tr><td>Связь один-к-одному</td><td><code>Manager.hasOne(Profile)</code>; <code>setProfile()</code>; <code>include: Profile</code> в /team</td><td>Телефон, навыки, звёзды на <a href="/team">Команде</a> — это профиль</td></tr>
+        <tr><td>Связь многие-ко-многим</td><td><code>Deal.belongsToMany(Service, { through: DealService })</code>; <code>addService()</code> с quantity, <code>setServices()</code>, <code>getServices()</code>, <code>dealService.destroy()</code></td><td>Галочки услуг в форме сделки; «×» у услуги убирает её из сделки</td></tr>
+    </tbody>
+</table>
+</div>

@@ -1,0 +1,11 @@
+{{#if error}}
+<div class="alert alert-error">
+    <b>{{error.status}} · {{error.code}}</b> — {{error.message}}
+    {{#if error.fields.length}}
+    <ul>
+        {{#each error.fields}}<li><span class="rule rule-{{rule}}">{{ruleName}}</span> {{message}}</li>{{/each}}
+    </ul>
+    {{/if}}
+    <div class="muted small">Номер запроса: <code>{{error.requestId}}</code></div>
+</div>
+{{/if}}

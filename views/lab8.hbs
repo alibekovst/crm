@@ -1,0 +1,155 @@
+<h1>Лабораторная №8. Валидация и обработка ошибок</h1>
+<p class="muted">Задание 1 — типы валидации для моделей проекта. Задание 2 — бизнес-ошибки с кодами 400–503.</p>
+
+<h2>Задание 1. Типы валидации по моделям</h2>
+<div class="table-wrap">
+<table class="map">
+    <thead><tr><th>Тип</th><th>Клиент (MongoDB)</th><th>Задача (MySQL)</th><th>Сделка (Sequelize)</th></tr></thead>
+    <tbody>
+        <tr><td><span class="rule rule-syntax">синтаксис</span></td><td>email и телефон по шаблону (+7 701 111 22 33)</td><td>дата строго ГГГГ-ММ-ДД, и такая дата существует</td><td>номера менеджера и услуг — цифры</td></tr>
+        <tr><td><span class="rule rule-type">тип</span></td><td>бюджет — целое число, услуги — массив строк</td><td>«выполнена» — только 0 или 1, номер — целое</td><td>сумма — целое число</td></tr>
+        <tr><td><span class="rule rule-range">ограничение</span></td><td>имя 2–60 символов, бюджет 0–100 млн, статус из списка, ≤10 услуг</td><td>текст 3–255 символов</td><td>название 3–100, сумма 0–100 млн, ≤5 услуг</td></tr>
+        <tr><td><span class="rule rule-business">бизнес</span></td><td>«Сделка» без бюджета (422), повтор email (409), закрытую сделку нельзя переоткрыть (409), нельзя удалить с открытыми задачами (409)</td><td>клиент должен существовать (422), срок открытой задачи не в прошлом (422)</td><td>клиент не в «Отказе» (409), менеджер не больше 5 сделок (409), сумма ≥ стоимости услуг (422)</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h3 class="mt">Три уровня проверки</h3>
+<div class="table-wrap">
+<table class="map">
+    <thead><tr><th>Уровень</th><th>Где в коде</th><th>Как показать</th></tr></thead>
+    <tbody>
+        <tr><td>1. Браузер</td><td>атрибуты <code>required</code>, <code>minlength</code>, <code>pattern</code>, <code>type="email"</code>, <code>min/max</code> в формах</td><td>ввести «А» в имя — браузер не даст отправить</td></tr>
+        <tr><td>2. Сервер (главный)</td><td><code>validators/client.js</code>, <code>task.js</code>, <code>deal.js</code> + бизнес-правила в <code>routes/</code></td><td>поставить галочку «отключить проверку в браузере» — ошибку вернёт сервер</td></tr>
+        <tr><td>3. База данных</td><td>схема Mongoose + уникальный индекс email; <code>validate</code> в модели Sequelize; <code>CHECK</code> в таблице tasks</td><td>последняя защита, если проверка в коде что-то пропустит</td></tr>
+    </tbody>
+</table>
+</div>
+
+<h2>Задание 2. Бизнес-ошибки — проверить вживую</h2>
+<p class="muted">Каждая кнопка отправляет запрос, который вызывает ошибку. Ответ всегда в одном формате: <code>{ success, error: { code, message, details, requestId } }</code>. Данные не меняются.</p>
+
+<div class="demo-grid">
+    <button class="demo" data-demo="400"><b>400</b> Bad Request<small>сломанный JSON</small></button>
+    <button class="demo" data-demo="401"><b>401</b> Unauthorized<small>удаление без входа</small></button>
+    <button class="demo" data-demo="403"><b>403</b> Forbidden<small>customer удаляет клиента</small></button>
+    <button class="demo" data-demo="404"><b>404</b> Not Found<small>клиента нет</small></button>
+    <button class="demo" data-demo="409"><b>409</b> Conflict<small>email уже занят</small></button>
+    <button class="demo" data-demo="409b"><b>409</b> Conflict<small>переоткрыть закрытую сделку</small></button>
+    <button class="demo" data-demo="422"><b>422</b> Unprocessable<small>неверные поля</small></button>
+    <button class="demo" data-demo="422b"><b>422</b> Unprocessable<small>«Сделка» без бюджета</small></button>
+    <button class="demo" data-demo="429"><b>429</b> Too Many Requests<small>больше {{rateLimit.max}} запросов за 10 сек</small></button>
+    <button class="demo" data-demo="500"><b>500</b> Internal Error<small>TypeError в коде</small></button>
+    <button class="demo" data-demo="503"><b>503</b> Unavailable<small>технические работы</small></button>
+</div>
+
+<div id="demoOut" class="demo-out" hidden>
+    <div id="demoTitle" class="demo-title"></div>
+    <pre id="demoJson"></pre>
+</div>
+
+<h2>Каталог бизнес-ошибок <span class="source">errors/AppError.js</span></h2>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>HTTP</th><th>Код ошибки</th><th>Сообщение</th></tr></thead>
+    <tbody>
+        {{#each codes}}<tr><td><span class="status status-{{status}}">{{status}}</span></td><td><code>{{code}}</code></td><td>{{message}}</td></tr>{{/each}}
+    </tbody>
+</table>
+</div>
+
+<h2>Журнал ошибок <span class="source">logs/errors.log</span></h2>
+<p class="muted">Последние ошибки с номером запроса. Полный журнал — в файле <code>logs/errors.log</code>, для ошибок 500 там же полный стек. <a href="/lab8">Обновить</a></p>
+{{#if errors.length}}
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Время</th><th>Request ID</th><th>HTTP</th><th>Ошибка</th></tr></thead>
+    <tbody>
+        {{#each errors}}
+        <tr>
+            <td class="nowrap small">{{time}}</td>
+            <td><code>{{requestId}}</code></td>
+            <td><span class="status status-{{status}}">{{status}}</span></td>
+            <td><code>{{code}}</code> <span class="muted small">{{method}} {{url}}</span><div class="small">{{message}}</div></td>
+        </tr>
+        {{/each}}
+    </tbody>
+</table>
+</div>
+{{else}}
+<p class="empty">Ошибок пока не было. Нажмите любую кнопку выше и обновите страницу.</p>
+{{/if}}
+
+<script>
+    // лаба 9: вместо игрушечных токенов входим настоящими демо-аккаунтами и получаем JWT
+    let ADMIN = null, CUSTOMER = null;
+    async function login(email, password) {
+        const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+        const json = await r.json();
+        return json.success ? "Bearer " + json.data.token : null;
+    }
+    async function ensureTokens() {
+        if (!ADMIN) ADMIN = await login("{{admin.email}}", "{{admin.password}}");
+        if (!CUSTOMER) CUSTOMER = await login("{{customer.email}}", "{{customer.password}}");
+    }
+    const out = document.getElementById("demoOut");
+
+    async function call(method, url, { auth, body, raw } = {}) {
+        const headers = { "Accept": "application/json" };
+        if (auth) headers["Authorization"] = auth;
+        if (body !== undefined || raw !== undefined) headers["Content-Type"] = "application/json";
+        const response = await fetch(url, { method, headers, body: raw !== undefined ? raw : body !== undefined ? JSON.stringify(body) : undefined });
+        return { status: response.status, json: await response.json() };
+    }
+
+    async function firstClient(filter) {
+        const res = await call("GET", "/api/clients");
+        return res.json.success ? res.json.data.find(filter) : null;
+    }
+
+    const demos = {
+        "400": () => call("POST", "/api/clients", { auth: ADMIN, raw: '{"name": "Тест", ' }),
+        "401": async () => { const c = await firstClient(() => true); return call("DELETE", "/api/clients/" + (c ? c.id : "x")); },
+        "403": async () => { const c = await firstClient(() => true); return call("DELETE", "/api/clients/" + (c ? c.id : "x"), { auth: CUSTOMER }); },
+        "404": () => call("GET", "/api/clients/000000000000000000000000"),
+        "409": async () => {
+            const c = await firstClient(x => x.email);
+            if (!c) return { status: "—", json: { note: "Нет клиента с email — добавьте клиента с email и повторите" } };
+            return call("POST", "/api/clients", { auth: ADMIN, body: { name: "Двойник", email: c.email } });
+        },
+        "409b": async () => {
+            const c = await firstClient(x => x.status === "won");
+            if (!c) return { status: "—", json: { note: "Нет клиента в статусе «Сделка»" } };
+            return call("PUT", "/api/clients/" + c.id, { auth: ADMIN, body: { ...c, status: "new" } });
+        },
+        "422": () => call("POST", "/api/clients", { auth: ADMIN, body: { name: "А", email: "abc", phone: "123", status: "vip", budget: "много", tags: "CRM" } }),
+        "422b": () => call("POST", "/api/clients", { auth: ADMIN, body: { name: "Демо клиент", status: "won", budget: 0 } }),
+        "429": async () => {
+            const all = await Promise.all(Array.from({ length: {{rateLimit.max}} + 5 }, () => call("GET", "/api/clients")));
+            const blocked = all.filter(r => r.status === 429).length;
+            const last = all[all.length - 1];
+            last.note = `Отправлено ${all.length} запросов, заблокировано ${blocked}. Подождите 10 секунд, прежде чем работать дальше.`;
+            return last;
+        },
+        "500": () => call("GET", "/api/admin/demo-crash"),
+        "503": async () => {
+            await call("POST", "/api/admin/maintenance", { auth: ADMIN, body: { enabled: true } });
+            const res = await call("GET", "/api/clients");
+            await call("POST", "/api/admin/maintenance", { auth: ADMIN, body: { enabled: false } });
+            res.note = "Администратор включил технические работы → запрос получил 503 → работы сразу выключены";
+            return res;
+        }
+    };
+
+    document.querySelectorAll(".demo").forEach(button => {
+        button.addEventListener("click", async () => {
+            out.hidden = false;
+            document.getElementById("demoTitle").textContent = "Отправляю запрос…";
+            document.getElementById("demoJson").textContent = "";
+            await ensureTokens();
+            const res = await demos[button.dataset.demo]();
+            document.getElementById("demoTitle").textContent = `Ответ сервера: HTTP ${res.status}` + (res.note ? ` · ${res.note}` : "");
+            document.getElementById("demoJson").textContent = JSON.stringify(res.json, null, 2);
+        });
+    });
+</script>

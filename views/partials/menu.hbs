@@ -1,0 +1,17 @@
+<header class="topbar">
+    <a class="logo" href="/">Мини-CRM</a>
+    <nav>
+        <a href="/" {{#if (eq page "home")}}class="active"{{/if}}>Главная</a>
+        <a href="/clients" {{#if (eq page "clients")}}class="active"{{/if}}>Клиенты</a>
+        <a href="/manage" {{#if (eq page "manage")}}class="active"{{/if}}>Управление</a>
+        <a href="/deals" {{#if (eq page "deals")}}class="active"{{/if}}>Сделки</a>
+        <a href="/tasks" {{#if (eq page "tasks")}}class="active"{{/if}}>Задачи</a>
+        <a href="/log" {{#if (eq page "log")}}class="active"{{/if}}>Журнал</a>
+        <a href="/reports">Отчёт</a>
+        <a href="/team">Команда</a>
+        <a href="/lab7" {{#if (eq page "lab7")}}class="active"{{/if}}>Лаба 7</a>
+        <a href="/lab8" {{#if (eq page "lab8")}}class="active"{{/if}}>Лаба 8</a>
+        <a href="/lab9" {{#if (eq page "lab9")}}class="active"{{/if}}>Лаба 9</a>
+    </nav>
+    <div class="auth-area" id="authArea"></div>
+</header>

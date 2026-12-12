@@ -1,0 +1,48 @@
+<h1>Журнал действий <span class="source">MongoDB · драйвер mongodb</span></h1>
+<p class="muted">Каждое добавление, изменение и удаление клиента записывается сюда. Всего записей: {{total}}, непрочитанных: {{unread}}.</p>
+
+{{#if message}}<p class="alert">{{message}}</p>{{/if}}
+
+<div class="filters">
+    <a href="/log" {{#if allActive}}class="active"{{/if}}>Все</a>
+    {{#each filters}}
+        <a href="/log?action={{key}}" {{#if active}}class="active"{{/if}}>{{label}}</a>
+    {{/each}}
+</div>
+
+<div class="toolbar">
+    <form method="POST" action="/log/read-all"><button class="secondary" type="submit">Прочитать все</button></form>
+    <form method="POST" action="/log/delete-read"><button class="secondary" type="submit">Удалить прочитанные</button></form>
+    <form method="POST" action="/log/delete-oldest"><button class="secondary" type="submit">Удалить самую старую</button></form>
+    <form method="POST" action="/log/drop" onsubmit="return confirm('Удалить весь журнал?')"><button class="danger" type="submit">Очистить журнал</button></form>
+    <a class="json-link" href="/log/api" target="_blank">JSON</a>
+</div>
+
+{{#if entries.length}}
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Когда</th><th>Тип</th><th>Что произошло</th><th></th></tr></thead>
+        <tbody>
+            {{#each entries}}
+            <tr class="{{#unless read}}unread{{/unless}}">
+                <td class="nowrap">{{#if pinned}}📌 {{/if}}{{formatDateTime date}}</td>
+                <td><span class="tag tag-{{action}}">{{actionName}}</span></td>
+                <td>{{text}}</td>
+                <td class="row-actions">
+                    {{#unless read}}
+                    <form method="POST" action="/log/read/{{id}}"><button class="secondary" type="submit">Прочитано</button></form>
+                    {{/unless}}
+                    <form method="POST" action="/log/pin/{{id}}">
+                        <input type="hidden" name="pinned" value="{{#if pinned}}0{{else}}1{{/if}}" />
+                        <button class="secondary" type="submit">{{#if pinned}}Открепить{{else}}Закрепить{{/if}}</button>
+                    </form>
+                    <form method="POST" action="/log/delete/{{id}}"><button class="danger" type="submit">Удалить</button></form>
+                </td>
+            </tr>
+            {{/each}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<p class="empty">Записей нет. Измените клиента в разделе <a href="/manage">«Управление»</a>, и здесь появится запись.</p>
+{{/if}}

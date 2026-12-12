@@ -1,0 +1,6 @@
+header.topbar
+    a.logo(href="/") Мини-CRM
+    nav
+        each item in [["/", "Главная", "home"], ["/clients", "Клиенты", "clients"], ["/manage", "Управление", "manage"], ["/deals", "Сделки", "deals"], ["/tasks", "Задачи", "tasks"], ["/log", "Журнал", "log"], ["/reports", "Отчёт", "reports"], ["/team", "Команда", "team"], ["/lab7", "Лаба 7", "lab7"], ["/lab8", "Лаба 8", "lab8"], ["/lab9", "Лаба 9", "lab9"]]
+            a(href=item[0] class=(item[2] === page ? "active" : ""))= item[1]
+    .auth-area#authArea

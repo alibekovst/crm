@@ -1,0 +1,29 @@
+<h1>Добрый день!</h1>
+<p class="muted">Сейчас {{getTime}}. Вот что происходит в CRM.</p>
+
+<div class="stats">
+    <a class="stat" href="/clients"><b>{{total}}</b><span>всего клиентов</span><small>MongoDB · Mongoose</small></a>
+    <a class="stat" href="/clients?status=work"><b>{{inWork}}</b><span>в работе</span><small>MongoDB · Mongoose</small></a>
+    <a class="stat" href="/tasks?done=0"><b>{{openTasks}}</b><span>открытых задач</span><small>MySQL · mysql2</small></a>
+    <a class="stat" href="/deals"><b>{{formatMoney dealsSum}}</b><span>сумма сделок</span><small>MySQL · Sequelize</small></a>
+</div>
+
+{{#if lastLog}}
+<p class="last-log">Последнее действие: <a href="/log">{{lastLog.text}}</a> <span class="muted">· {{formatDateTime lastLog.date}}</span></p>
+{{/if}}
+
+<h2>Последние клиенты</h2>
+{{#if latest.length}}
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Клиент</th><th>Компания</th><th>Статус</th><th class="num">Бюджет</th><th>Добавлен</th></tr></thead>
+        <tbody>
+            {{#each latest}}
+                {{> clientRow}}
+            {{/each}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<p class="empty">Клиентов пока нет. <a href="/manage">Добавьте первого</a>.</p>
+{{/if}}

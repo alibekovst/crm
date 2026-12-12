@@ -1,0 +1,56 @@
+<h1>Пользователи</h1>
+<p class="muted">Только для admin: <code>GET /api/users</code>, смена роли <code>PATCH /api/users/:id/role</code>, удаление <code>DELETE /api/users/:id</code>. Это и есть надёжный способ выдать роль admin.</p>
+
+<div id="result" class="result" hidden></div>
+
+<div class="table-wrap" id="tableWrap" hidden>
+    <table>
+        <thead><tr><th>Имя</th><th>Email</th><th>Роль</th><th>Зарегистрирован</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+    </table>
+</div>
+
+<script>
+    const result = document.getElementById("result");
+    const me = auth.user();
+
+    async function load() {
+        const res = await auth.api("GET", "/api/users");
+        if (!res.success) {
+            auth.showResult(result, res);       // 401 без входа, 403 для customer
+            if (res.status === 401) result.innerHTML += ` <a href="/login?next=/users">Войти</a>`;
+            return;
+        }
+        const tbody = document.getElementById("rows");
+        tbody.innerHTML = "";
+        res.data.forEach(u => tbody.append(row(u)));
+        document.getElementById("tableWrap").hidden = false;
+    }
+
+    function row(u) {
+        const tr = document.createElement("tr");
+        const isMe = me && me.id === u.id;
+        tr.innerHTML = `<td>${auth.escapeHtml(u.name)}${isMe ? ' <span class="muted small">(вы)</span>' : ""}</td>
+            <td>${auth.escapeHtml(u.email)}</td>
+            <td><select ${isMe ? "disabled" : ""}><option value="customer">customer</option><option value="admin">admin</option></select></td>
+            <td class="small">${new Date(u.createdAt).toLocaleString("ru-RU")}</td>
+            <td class="row-actions">${isMe ? "" : '<button class="danger">Удалить</button>'}</td>`;
+        const select = tr.querySelector("select");
+        select.value = u.role;
+        select.addEventListener("change", async () => {
+            const res = await auth.api("PATCH", `/api/users/${u.id}/role`, { role: select.value });
+            auth.showResult(result, res, `Роль пользователя ${auth.escapeHtml(u.name)}: <b>${select.value}</b>. Действует сразу, даже со старым токеном.`);
+            if (!res.success) select.value = u.role; else u.role = select.value;
+        });
+        const del = tr.querySelector("button.danger");
+        if (del) del.addEventListener("click", async () => {
+            if (!confirm("Удалить пользователя " + u.email + "?")) return;
+            const res = await auth.api("DELETE", `/api/users/${u.id}`);
+            auth.showResult(result, res, `Пользователь ${auth.escapeHtml(u.email)} удалён. Его токен больше не работает.`);
+            if (res.success) tr.remove();
+        });
+        return tr;
+    }
+
+    load();
+</script>
